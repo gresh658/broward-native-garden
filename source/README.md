@@ -1,0 +1,12 @@
+# Source files
+
+`index.html` (one folder up) is the finished app and the only file the website needs.
+It's built from the files here:
+
+- `template.html`: the page itself (layout, colors, plant lists, search code), with two placeholders where the map data goes.
+- `data/veg1940.json`: the 1940 ecosystem outlines, traced from Steinberg (1976).
+- `data/veg1967.json`: the 1967 statewide map outlines (Davis 1967), used where the 1940 map has no coverage.
+- `build.py`: puts the map data into the template and writes `index.html`.
+
+To make a change: edit `template.html`, run `python3 source/build.py` from the top folder, then commit both files.
+Editing `index.html` directly also works, but the change would be lost the next time someone runs the build.
