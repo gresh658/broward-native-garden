@@ -2,36 +2,39 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broward native garden finder</title>
-<meta name="claude:search" content="A prototype gardening tool for Broward County, Florida. Type an address and it shows which native ecosystem grew there before development, using 1940 and 1967 vegetation maps, then lists native plants that would help recreate it. Works like a field guide crossed with a historical map.">
+<meta name="claude:search" content="A prototype gardening tool for Broward County, Florida. Type an address and it shows which native ecosystem grew there before development, using 1940 and 1967 vegetation maps, then lists native plants that would help recreate it. Grass-green page with white cards, like a field guide crossed with a historical map.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 /* VOICE: a field naturalist's notebook: calm, exact, practical.
    IDEA: a field guide plate: "you are here" on the old land, then what to plant.
    PICTURE: the map, large, old ecosystems in flat earth colours over today's streets.
-   COLOUR and TYPE: limestone white / night slough; scrub orange, swamp blue, hammock green; system fonts (no outside font service).
+   COLOUR and TYPE: grass green ground with white text, white cards with dark text, lime accent (like iNaturalist); system fonts.
    LAYOUT: search bar, then map beside the answer panel, then plant list and sources. */
-:root{color-scheme:light dark;--bg:light-dark(#f7f6f1,#101a1c);--ink:light-dark(#18231f,#e8ece6);--mut:light-dark(#5b665f,#9aa8a1);--line:light-dark(#dcdcd2,#2b3d41);--card:light-dark(#ffffff,#162327);--acc:#c2410c;--warn:light-dark(#fff4e0,#33260f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Page: grass green with white text (6.3:1 contrast). Cards: white with dark text. Same in light and dark mode. */
+:root{color-scheme:light;--bg:#3d6b14;--ink:#ffffff;--mut:#e3f0cf;--line:rgba(255,255,255,.3);--card:#ffffff;--acc:#ffe066;--warn:#fff4e0;--lime:#74ac00}
+.cardv{--bg:#f4f7ee;--ink:#1f2a12;--mut:#56634b;--line:#dfe5d6;--acc:#b43c0a;color:var(--ink)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
 .band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
 .mut{color:var(--mut)}.small{font-size:14px}
 a{color:inherit}
+body{border-top:6px solid var(--lime)}
+input[type=range],input[type=checkbox]{accent-color:#a6d65a}
 h1{font-size:clamp(28px,4vw,42px)}
 .top p{max-width:68ch;margin:10px 0 0}
 form.srch{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
-form.srch input{flex:1 1 280px;min-height:48px;padding:10px 14px;font:inherit;font-size:17px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
-.btn{min-height:48px;padding:8px 20px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:8px;cursor:pointer;font:600 16px system-ui,sans-serif}
+form.srch input{flex:1 1 280px;min-height:48px;padding:10px 14px;font:inherit;font-size:17px;border:2px solid var(--lime);border-radius:8px;background:#fff;color:#1f2a12}
+.btn{min-height:48px;padding:8px 20px;border:2px solid #fff;background:#fff;color:#2e5a08;border-radius:8px;cursor:pointer;font:600 16px system-ui,sans-serif}
 .btn:disabled{opacity:.5;cursor:wait}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #msg{font-size:15px;margin:8px 0 0;min-height:1.5em}
 #picks{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-#picks button{all:unset;cursor:pointer;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:15px}
-#picks button:hover{border-color:var(--ink)}
+#picks button{all:unset;cursor:pointer;padding:8px 10px;border:1px solid #dfe5d6;border-radius:6px;background:#fff;color:#1f2a12;font-size:15px}
+#picks button:hover{border-color:var(--lime)}
 .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
-#map{height:clamp(420px,66vh,700px);border-radius:10px;border:1px solid var(--line);background:#dde3dc}
+#map{height:clamp(420px,66vh,700px);border-radius:10px;border:2px solid var(--lime);background:#dde3dc}
 .leaflet-container{font:inherit}
 .ctl{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:15px}
 .ctl label{display:flex;gap:8px;align-items:center;min-height:44px}
@@ -48,9 +51,10 @@ table{width:100%;border-collapse:collapse;margin-top:12px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:14px;color:var(--mut);font-weight:600}
 td i{color:var(--mut)}
+#plants:not(:empty){background:var(--card);border-radius:10px;padding:20px}
 .plants h2{font-size:clamp(22px,2.6vw,28px)}
 .verify{font-weight:600;color:var(--acc)}
-footer{border-top:1px solid var(--line)}footer ul{padding-left:20px;margin:8px 0 0;max-width:85ch}footer li{margin:5px 0}
+footer{border-top:1px solid var(--line);background:#2f540f}footer ul{padding-left:20px;margin:8px 0 0;max-width:85ch}footer li{margin:5px 0}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
@@ -71,14 +75,14 @@ footer{border-top:1px solid var(--line)}footer ul{padding-left:20px;margin:8px 0
 <label><input type="checkbox" id="old" checked> Show 1967 map where 1940 has no coverage</label>
 </div>
 </div>
-<div id="panel" aria-live="polite">
+<div id="panel" class="cardv" aria-live="polite">
 <h2>Search an address to begin</h2>
 <p class="mut">The answer appears here: the ecosystem, how sure the map is, and what to plant.</p>
 <div class="browse"><label for="pick">Or browse any ecosystem's plant list:</label><br><select id="pick"></select></div>
 </div>
 </div></section>
 
-<section class="band plants" style="padding-top:0"><div class="wrap" id="plants"></div></section>
+<section class="band plants" style="padding-top:0"><div class="wrap cardv" id="plants"></div></section>
 
 <footer class="band"><div class="wrap small">
 <h3 style="font-size:17px">Sources and caveats</h3>
