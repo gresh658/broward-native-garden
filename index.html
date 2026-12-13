@@ -87,7 +87,7 @@ footer{border-top:1px solid var(--line)}footer ul{padding-left:20px;margin:8px 0
 <li><b>Everywhere else (mostly west of the ridge):</b> Davis, J.H. (1967). <i>General Map of Natural Vegetation of Florida.</i> Circular S-178, IFAS, University of Florida. Statewide scale (about 1:1,000,000), so boundaries are very generalized.</li>
 <li><b>Ecosystem definitions:</b> Florida Natural Areas Inventory (2010). <i>Guide to the Natural Communities of Florida.</i> <a href="https://www.fnai.org" target="_blank" rel="noopener">fnai.org</a>. Each Steinberg or Davis type is matched to its closest FNAI community; the matching is my judgment, not FNAI's.</li>
 <li><b>Plant lists:</b> written from FNAI's community descriptions, Steinberg's species lists, and the Institute for Regional Conservation's <i>Natives for Your Neighborhood</i> (<a href="https://www.regionalconservation.org" target="_blank" rel="noopener">regionalconservation.org</a>), which lists plants by South Florida ecosystem. <span class="verify">These lists have not yet been checked line by line against those sources.</span> Confirm each plant grows wild in Broward in the <i>Atlas of Florida Plants</i> (<a href="https://florida.plantatlas.usf.edu" target="_blank" rel="noopener">florida.plantatlas.usf.edu</a>) before relying on it.</li>
-<li><b>Background street map and address search:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>; address lookup by Nominatim. Addresses you type are sent to Nominatim to find them on the map. Nothing is saved by this page.</li>
+<li><b>Background street map and address search:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>; address lookup by Nominatim, with the US Census Bureau Geocoder as a backup for house numbers OpenStreetMap doesn't have. Addresses you type are sent to Nominatim, and to the Census Bureau only when Nominatim can't find the house. Nothing is saved by this page.</li>
 </ul></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -200,10 +200,10 @@ function showPlants(k,scroll){const p=P[k];
  if(scroll)plants.scrollIntoView({behavior:"smooth",block:"start"})}
 
 let pin=null;
-function show(lat,lng,label){
+function show(lat,lng,label,approx){
  if(pin)map.removeLayer(pin);
  pin=L.circleMarker([lat,lng],{pane:"pin",radius:9,color:"#fff",weight:3,fillColor:"#c2410c",fillOpacity:1}).addTo(map);
- const r=at(lat,lng),where=`<p class="small mut" style="margin:0 0 6px">${esc(label||lat.toFixed(5)+", "+lng.toFixed(5))}</p>`;
+ const r=at(lat,lng),where=`<p class="small mut" style="margin:0 0 6px">${esc(label||lat.toFixed(5)+", "+lng.toFixed(5))}</p>`+(approx?`<div class="note" style="margin:0 0 10px"><b>Approximate:</b> the exact house number wasn't found, so the pin is somewhere on this street. Tap your house on the map for an exact answer.</div>`:"");
  const inBroward=lat>BOX.s&&lat<BOX.n&&lng>BOX.w&&lng<BOX.e;
  if(!r){panel.innerHTML=where+`<h2>No ecosystem mapped here</h2><p>${inBroward?"Neither the 1940 nor the 1967 map shows a plant community at this exact spot. It is probably a lake, canal or the ocean. Try a point a little inland, or tap a nearby coloured area.":"This spot is offshore or outside Broward County. Phase 1 covers Broward only."}</p>`+browseHtml();bindPick();plants.innerHTML="";return}
  /* Nearby check: look about 300 m in eight directions */
@@ -224,27 +224,58 @@ function show(lat,lng,label){
 
 map.on("click",e=>{$("picks").innerHTML="";show(e.latlng.lat,e.latlng.lng,"Spot you tapped")});
 
-/* ---- Address search (Nominatim) ---- */
+/* ---- Address search ----
+   1. Nominatim (OpenStreetMap) with the full address.
+   2. US Census Bureau Geocoder, for houses OpenStreetMap doesn't know.
+   3. Nominatim with the street only (approximate pin). */
 let last=0;
+const inBox=(lat,lng)=>lat>BOX.s&&lat<BOX.n&&lng>BOX.w&&lng<BOX.e;
+async function nomi(q){
+ const wait=1100-(Date.now()-last);if(wait>0)await new Promise(r=>setTimeout(r,wait));last=Date.now();
+ const url="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=us&bounded=1&viewbox="+[BOX.w,BOX.n,BOX.e,BOX.s].join(",")+"&q="+encodeURIComponent(q);
+ const res=await fetch(url,{headers:{"Accept":"application/json"}});
+ if(!res.ok)throw new Error("OpenStreetMap status "+res.status);
+ return (await res.json()).map(h=>({lat:+h.lat,lng:+h.lon,name:h.display_name}))}
+/* The Census service may not allow ordinary web-page requests, so try a normal request first, then the older "JSONP" way (loading the answer as a script). */
+function censusUrl(q,fmt){return "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&address="+encodeURIComponent(q)+"&format="+fmt}
+function jsonp(url){return new Promise((ok,bad)=>{const cb="cg"+Date.now()+Math.floor(Math.random()*1e6),s=document.createElement("script");
+ const done=()=>{delete window[cb];s.remove();clearTimeout(tm)};const tm=setTimeout(()=>{done();bad(new Error("Census timeout"))},10000);
+ window[cb]=d=>{done();ok(d)};s.onerror=()=>{done();bad(new Error("Census blocked"))};s.src=url+"&callback="+cb;document.head.appendChild(s)})}
+async function census(q){
+ if(!/\b(fl|florida)\b/i.test(q))q+=", FL";
+ let d;try{const r=await fetch(censusUrl(q,"json"));if(!r.ok)throw 0;d=await r.json()}catch(e){d=await jsonp(censusUrl(q,"jsonp"))}
+ return ((d&&d.result&&d.result.addressMatches)||[]).map(m=>({lat:m.coordinates.y,lng:m.coordinates.x,name:m.matchedAddress+" (US Census Bureau)"})).filter(h=>inBox(h.lat,h.lng))}
+
 $("f").addEventListener("submit",async e=>{e.preventDefault();
- const q=$("q").value.trim(),msg=$("msg"),picks=$("picks");picks.innerHTML="";
- if(!q){msg.textContent="Type an address first.";return}
- const m=q.match(/^\s*(-?\d{1,2}\.\d+)\s*[,\s]\s*(-?\d{2,3}\.\d+)\s*$/);
+ const raw=$("q").value.trim(),msg=$("msg"),picks=$("picks");picks.innerHTML="";
+ if(!raw){msg.textContent="Type an address first.";return}
+ const m=raw.match(/^\s*(-?\d{1,2}\.\d+)\s*[,\s]\s*(-?\d{2,3}\.\d+)\s*$/);
  if(m){let lat=+m[1],lng=+m[2];if(lng>0)lng=-lng;map.setView([lat,lng],15);show(lat,lng);msg.textContent="Showing those coordinates.";return}
- const wait=1100-(Date.now()-last);if(wait>0){msg.textContent="One moment…";await new Promise(r=>setTimeout(r,wait))}
- last=Date.now();$("go").disabled=true;msg.textContent="Looking up the address…";
+ /* Tidy the address: drop apartment/unit numbers and the last 4 digits of a ZIP+4 */
+ const q=raw.replace(/\s*(?:,\s*)?(?:apt\.?|apartment|unit|suite|ste\.?|#)\s*[\w-]+/ig,"").replace(/\b(\d{5})-\d{4}\b/,"$1").replace(/\s+/g," ").replace(/\s*,\s*$/,"").trim();
+ const street=q.replace(/^\d+[a-z]?\s+/i,"");
+ $("go").disabled=true;const errs=[];
+ const go=(h,approx)=>{map.setView([h.lat,h.lng],approx?16:17);show(h.lat,h.lng,h.name,approx);picks.innerHTML="";
+  msg.textContent=approx?"Couldn't find that house number, so this is the street. Tap your house on the map for an exact answer.":"Found it. Results are below the map on small screens."};
+ const others=(hits,approx)=>{if(hits.length<2)return;picks.innerHTML=`<span class="small mut">${approx?"This street name is in more than one place. Is it one of these?":"Not the right place? Other matches:"}</span>`+hits.slice(1).map((h,i)=>`<button type="button" data-i="${i+1}">${esc(h.name)}</button>`).join("");
+  picks.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>go(hits[+b.dataset.i],approx)))};
  try{
-  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=us&bounded=1&viewbox="+[BOX.w,BOX.n,BOX.e,BOX.s].join(",")+"&q="+encodeURIComponent(q);
-  const res=await fetch(url,{headers:{"Accept":"application/json"}});
-  if(!res.ok)throw new Error("status "+res.status);
-  const hits=await res.json();
-  if(!hits.length){msg.textContent="No match in Broward County. Check the spelling, or add the city name (for example \"Plantation\").";return}
-  const go=h=>{const lat=+h.lat,lng=+h.lon;map.setView([lat,lng],16);show(lat,lng,h.display_name);msg.textContent="Found it. Results are below the map on small screens.";picks.innerHTML=""};
-  go(hits[0]);
-  if(hits.length>1){picks.innerHTML=`<span class="small mut">Not the right place? Other matches:</span>`+hits.slice(1).map((h,i)=>`<button type="button" data-i="${i+1}">${esc(h.display_name)}</button>`).join("");
-   picks.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>go(hits[+b.dataset.i])))}
- }catch(err){msg.textContent="The address service didn't answer ("+err.message+"). Check your internet connection and try again, or tap the map instead."}
- finally{$("go").disabled=false}
+  let hits=[];
+  msg.textContent="Looking up the address…";
+  try{hits=await nomi(q)}catch(err){errs.push(err.message)}
+  if(!hits.length&&street!==q){
+   msg.textContent="Not in OpenStreetMap; checking US Census Bureau addresses…";
+   try{hits=await census(q)}catch(err){errs.push(err.message)}
+  }
+  if(hits.length){go(hits[0],false);others(hits,false);return}
+  if(street!==q){
+   msg.textContent="Looking up the street…";
+   try{hits=await nomi(street)}catch(err){errs.push(err.message)}
+   if(hits.length){go(hits[0],true);others(hits,true);return}
+  }
+  msg.textContent=errs.length?"The address services didn't answer ("+errs.join("; ")+"). Check your internet connection and try again, or tap the map instead."
+   :"No match in Broward County. Check the spelling, try adding the city or ZIP code, or tap the map instead.";
+ }finally{$("go").disabled=false}
 });
 }
 }
