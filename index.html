@@ -33,6 +33,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #picks button{all:unset;cursor:pointer;padding:8px 10px;border:1px solid #dfe5d6;border-radius:6px;background:#fff;color:#1f2a12;font-size:15px}
 #picks button:hover{border-color:var(--lime)}
 .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.tabs{display:flex;gap:6px;margin-top:20px;border-bottom:2px solid var(--line)}
+.tab{min-height:44px;padding:8px 22px;font:inherit;font-weight:700;color:var(--green);background:transparent;border:2px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;margin-bottom:-2px;cursor:pointer}
+.tab:hover{background:#eef3e4}
+.tab[aria-selected=true]{background:var(--green);color:#fff}
+#about .card{max-width:75ch;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--lime);border-radius:10px;padding:clamp(18px,3vw,28px)}
+#about h2{color:var(--green);font-size:clamp(24px,3vw,30px);margin:0 0 12px}
+#about p{font-size:18px;line-height:1.6;margin:0}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 #map{height:clamp(420px,66vh,700px);border-radius:10px;border:2px solid var(--lime);background:#dde3dc}
 .leaflet-container{font:inherit}
@@ -67,8 +74,10 @@ footer{border-top:1px solid var(--line);background:#eef3e4}footer ul{padding-lef
 <form class="srch" id="f"><input id="q" type="search" autocomplete="street-address" placeholder="e.g. 3109 E Sunrise Blvd, Fort Lauderdale" aria-label="Address in Broward County"><button class="btn" id="go" type="submit">Find my ecosystem</button></form>
 <p id="msg" class="mut" aria-live="polite">You can also tap anywhere on the map, or paste coordinates like 26.15, -80.26.</p>
 <div id="picks"></div>
+<nav class="tabs" role="tablist" aria-label="Page sections"><button class="tab" role="tab" id="t-main" aria-controls="main" aria-selected="true">Main</button><button class="tab" role="tab" id="t-about" aria-controls="about" aria-selected="false">About</button></nav>
 </div></header>
 
+<div id="main" role="tabpanel" aria-labelledby="t-main">
 <section class="band" style="padding-top:0"><div class="wrap grid">
 <div>
 <div id="map" role="region" aria-label="Map of Broward ecosystems before development"></div>
@@ -85,6 +94,12 @@ footer{border-top:1px solid var(--line);background:#eef3e4}footer ul{padding-lef
 </div></section>
 
 <section class="band plants" style="padding-top:0"><div class="wrap cardv" id="plants"></div></section>
+</div>
+
+<section id="about" class="band" role="tabpanel" aria-labelledby="t-about" style="padding-top:0" hidden><div class="wrap"><div class="card cardv">
+<h2>About</h2>
+<p>The goal of this project is to inform and educate others on the historic ecosystems of South Florida. I also hope to inspire others to try to emulate these systems in their own yards in order to bring them back as best as we can.</p>
+</div></div></section>
 
 <footer class="band"><div class="wrap small">
 <h3 style="font-size:17px">Sources and caveats</h3>
@@ -283,6 +298,13 @@ $("f").addEventListener("submit",async e=>{e.preventDefault();
    :"No match in Broward County. Check the spelling, try adding the city or ZIP code, or tap the map instead.";
  }finally{$("go").disabled=false}
 });
+/* Tabs: Main and About */
+function showTab(n){const a=n==="about";$("main").hidden=a;$("about").hidden=!a;$("t-main").setAttribute("aria-selected",!a);$("t-about").setAttribute("aria-selected",a);if(!a)setTimeout(()=>map.invalidateSize(),0)}
+$("t-main").addEventListener("click",()=>{history.pushState(null,"",location.pathname+location.search);showTab("main")});
+$("t-about").addEventListener("click",()=>{history.pushState(null,"","#about");showTab("about")});
+addEventListener("popstate",()=>showTab(location.hash==="#about"?"about":"main"));
+$("f").addEventListener("submit",()=>{if(location.hash==="#about")history.pushState(null,"",location.pathname+location.search);showTab("main")});
+if(location.hash==="#about")showTab("about");
 }
 }
 </script>
