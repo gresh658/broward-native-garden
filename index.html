@@ -46,6 +46,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .ctl{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:15px}
 .ctl label{display:flex;gap:8px;align-items:center;min-height:44px}
 .ctl input[type=range]{width:140px}
+#key{margin-top:8px}#key h3{font-size:16px;color:var(--green)}#key p{margin:8px 0 0}
+#keyl{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:6px 14px;font-size:15px}
+#keyl li{display:flex;gap:8px;align-items:center}#keyl .sw{width:18px;height:18px;margin:0}
 #panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
 #panel h2{font-size:clamp(24px,3vw,30px);display:flex;gap:10px;align-items:flex-start}
 .sw{flex:none;width:22px;height:22px;border-radius:5px;border:1px solid rgba(0,0,0,.25);margin-top:4px}
@@ -85,6 +88,7 @@ footer{border-top:1px solid var(--line);background:#eef3e4}footer ul{padding-lef
 <label>Ecosystem colours <input type="range" id="op" min="0" max="100" value="60" aria-label="Ecosystem colour strength"></label>
 <label><input type="checkbox" id="old" checked> Show 1967 map where 1940 has no coverage</label>
 </div>
+<div id="key"><h3>Color key</h3><ul id="keyl"></ul><p class="small mut">Colors look paler on the map because the streets show through. The 1967 map is drawn a little fainter than the 1940 map. Move the slider for stronger color.</p></div>
 </div>
 <div id="panel" class="cardv" aria-live="polite">
 <h2>Search an address to begin</h2>
@@ -104,7 +108,7 @@ footer{border-top:1px solid var(--line);background:#eef3e4}footer ul{padding-lef
 <footer class="band"><div class="wrap small">
 <h3 style="font-size:17px">Sources and caveats</h3>
 <ul>
-<li><b>1940 ecosystems:</b> Steinberg, B. (1976). <i>Vegetation Analysis of the Atlantic Coastal Ridge of Broward County, Florida.</i> M.S. thesis, Florida Atlantic University, Maps 1–3, traced from 1940 aerial photos. Covers the coastal ridge only. Positions are good to a few hundred metres on the northern and central sheets, and to about 1 km south of State Road 84.</li>
+<li><b>1940 ecosystems:</b> Steinberg, B. (1976). <i>Vegetation Analysis of the Atlantic Coastal Ridge of Broward County, Florida.</i> M.S. thesis, Florida Atlantic University, Maps 1–3, traced from 1940 aerial photos. Covers the coastal ridge only. Positions are good to a few hundred meters in the north and along the central coast. They can be off by about 1 km (0.6 mile) in the south (from about I-595 down) and in the west around State Road 84.</li>
 <li><b>Everywhere else (mostly west of the ridge):</b> Davis, J.H. (1967). <i>General Map of Natural Vegetation of Florida.</i> Circular S-178, IFAS, University of Florida. Statewide scale (about 1:1,000,000), so boundaries are very generalized.</li>
 <li><b>Ecosystem definitions:</b> Florida Natural Areas Inventory (2010). <i>Guide to the Natural Communities of Florida.</i> <a href="https://www.fnai.org" target="_blank" rel="noopener">fnai.org</a>. Each Steinberg or Davis type is matched to its closest FNAI community; the matching is my judgment, not FNAI's.</li>
 <li><b>Plant lists:</b> written from FNAI's community descriptions, Steinberg's species lists, and the Institute for Regional Conservation's <i>Natives for Your Neighborhood</i> (<a href="https://www.regionalconservation.org" target="_blank" rel="noopener">regionalconservation.org</a>), which lists plants by South Florida ecosystem. <span class="verify">These lists have not yet been checked line by line against those sources.</span> Confirm each plant grows wild in Broward in the <i>Atlas of Florida Plants</i> (<a href="https://florida.plantatlas.usf.edu" target="_blank" rel="noopener">florida.plantatlas.usf.edu</a>) before relying on it.</li>
@@ -170,7 +174,8 @@ MP:{n:"Marl prairie",fnai:"Marl prairie",
 
 /* Map types -> name, colour and which plant profile they use */
 const T40={SP:["Scrub","#e8891c","SP"],PF:["Pine flatwoods","#7a6136","PF"],DP:["Dry prairie","#d9c552","DP"],WP:["Wet prairie","#8ec3e0","WP"],MS:["Marsh","#b8a7dc","MS"],SW:["Swamp","#3e5fa8","SW"],LH:["Low hammock","#5e9e4f","LH"],TH:["Tropical hammock","#1f6b3a","TH"],MG:["Mangrove","#1a9a95","MG"],ST:["Strand","#e9c98a","ST"],BH:["Beach","#f4e6bd","ST"]};
-const T67={"1":["Coastal strand","#e9d29a","ST"],"2":["Pine flatwoods","#7aa35a","PF"],"3":["Pine rockland","#3f7d3a","PR"],"5":["Sand pine scrub","#c9a86a","SP"],"7":["Cypress swamp","#4f7f73","SW"],"8":["Hardwood swamp","#2f5d50","SW"],"13":["Prairie grassland","#d8c070","DP"],"14":["Open scrub cypress","#8fa489","SW"],"16a":["Sawgrass marsh","#d6b44a","MS"],"16b":["Sloughs, wet prairie and tree islands","#7fb0c8","MS"],"17":["Marl prairie","#b7c97b","MP"]};
+/* The 1967 map uses the same colour as the 1940 map wherever both share an ecosystem */
+const T67={"1":["Coastal strand",T40.ST[1],"ST"],"2":["Pine flatwoods",T40.PF[1],"PF"],"3":["Pine rockland","#b5485d","PR"],"5":["Sand pine scrub",T40.SP[1],"SP"],"7":["Cypress swamp",T40.SW[1],"SW"],"8":["Hardwood swamp",T40.SW[1],"SW"],"13":["Prairie grassland",T40.DP[1],"DP"],"14":["Open scrub cypress",T40.SW[1],"SW"],"16a":["Sawgrass marsh",T40.MS[1],"MS"],"16b":["Sloughs, wet prairie and tree islands",T40.MS[1],"MS"],"17":["Marl prairie","#b7d17b","MP"]};
 const BOX={s:25.94,n:26.36,w:-80.9,e:-80.03};
 const COVER40={s:25.95,n:26.345,w:-80.32,e:-80.06};
 
@@ -190,6 +195,9 @@ function inPoly(x,y,rings,bb){if(x<bb[0]||x>bb[2]||y<bb[1]||y>bb[3])return false
 const F40=VEG40.features.map(f=>({k:f.properties.c,ac:f.properties.ac,r:f.geometry.coordinates,bb:bbox(f.geometry.coordinates[0])})).filter(f=>T40[f.k]);
 const F67=VEG67.filter(f=>T67[f.t]).map(f=>({k:f.t,r:f.r,bb:bbox(f.r[0])}));
 
+/* Where the 1940 map was measured (or is likely) to sit about 1 km out of place: the south sheet, and the west side around State Road 84 */
+const rough=(lat,lng)=>lat<26.0866||(lat<26.13&&lng<-80.2);
+
 /* What is at a point? 1940 first, then 1967. */
 function at(lat,lng){
  for(const f of F40)if(inPoly(lng,lat,f.r,f.bb))return{src:"1940",k:f.k,name:T40[f.k][0],col:T40[f.k][1],prof:T40[f.k][2],ac:f.ac};
@@ -202,6 +210,9 @@ const l67=L.layerGroup(F67.map(f=>L.polygon(ll(f.r),{pane:"p67",stroke:false,fil
 const l40=L.layerGroup(F40.map(f=>L.polygon(ll(f.r),{pane:"p40",weight:.4,color:"#1d2a25",opacity:op*.5,fillColor:T40[f.k][1],fillOpacity:op,interactive:false}))).addTo(map);
 $("op").addEventListener("input",e=>{op=e.target.value/100;l40.eachLayer(p=>p.setStyle({fillOpacity:op,opacity:op*.5}));l67.eachLayer(p=>p.setStyle({fillOpacity:op*.8}))});
 $("old").addEventListener("change",e=>e.target.checked?l67.addTo(map):l67.remove());
+
+/* ---- Color key ---- */
+$("keyl").innerHTML=[...Object.values(T40),T67["3"],T67["17"]].map(t=>`<li><span class="sw" style="background:${t[1]}"></span>${esc(t[0])}</li>`).join("");
 
 /* ---- Answer panel and plant list ---- */
 const panel=$("panel"),plants=$("plants");
@@ -227,18 +238,18 @@ function show(lat,lng,label,approx){
  const r=at(lat,lng),where=`<p class="small mut" style="margin:0 0 6px">${esc(label||lat.toFixed(5)+", "+lng.toFixed(5))}</p>`+(approx?`<div class="note" style="margin:0 0 10px"><b>Approximate:</b> the exact house number wasn't found, so the pin is somewhere on this street. Tap your house on the map for an exact answer.</div>`:"");
  const inBroward=lat>BOX.s&&lat<BOX.n&&lng>BOX.w&&lng<BOX.e;
  if(!r){panel.innerHTML=where+`<h2>No ecosystem mapped here</h2><p>${inBroward?"Neither the 1940 nor the 1967 map shows a plant community at this exact spot. It is probably a lake, canal or the ocean. Try a point a little inland, or tap a nearby coloured area.":"This spot is offshore or outside Broward County. Phase 1 covers Broward only."}</p>`+browseHtml();bindPick();plants.innerHTML="";return}
- /* Nearby check: look about 300 m in eight directions */
- const near=new Set();const dl=.0027,dg=.003;
- for(let i=0;i<8;i++){const a=i*Math.PI/4,n=at(lat+dl*Math.sin(a),lng+dg*Math.cos(a));if(n&&n.prof!==r.prof)near.add(n.prof)}
+ /* Nearby check: look in eight directions, out to about 300 m, or about 1 km where the 1940 map is less accurate */
+ const near=new Set(),far=r.src==="1940"&&rough(lat,lng),dl=.0027,dg=.003;
+ for(const m of far?[1,2,3.4]:[1])for(let i=0;i<8;i++){const a=i*Math.PI/4,n=at(lat+m*dl*Math.sin(a),lng+m*dg*Math.cos(a));if(n&&n.prof!==r.prof)near.add(n.prof)}
  const p=P[r.prof];
  const srcTxt=r.src==="1940"
-  ?`From the <b>1940 map</b> (Steinberg 1976), in a patch of about ${Math.round(r.ac).toLocaleString()} acres. Good to within a few hundred metres${lat<26.09?", or about 1 km this far south":""}.`
+  ?`From the <b>1940 map</b> (Steinberg 1976), in a patch of about ${Math.round(r.ac).toLocaleString()} acres. ${far?"<b>Less accurate here:</b> in this part of the county the map can be off by about 1 km (0.6 mile), so your yard may belong to a neighboring ecosystem.":"Good to within a few hundred meters."}`
   :`From the <b>1967 statewide map</b> (Davis 1967)${lat>COVER40.s&&lat<COVER40.n&&lng>COVER40.w&&lng<COVER40.e?", because the 1940 map has no reading at this spot":", because this spot is outside the 1940 map"}. That map is coarse, so treat this as the general setting, not the exact spot.`;
  panel.innerHTML=where+`<h2><span class="sw" style="background:${r.col}"></span>${esc(r.name)}</h2>
  <span class="tag">Plant list: ${esc(p.n)}</span><span class="tag">FNAI: ${esc(p.fnai)}</span>
  <p style="margin:12px 0 0">${esc(p.d)}</p>
  <div class="note">${srcTxt}</div>
- ${near.size?`<p class="near"><b>Close to a boundary.</b> Within about 300 m the map also shows: ${[...near].map(k=>`<button class="lnk" data-k="${k}" style="all:unset;cursor:pointer;text-decoration:underline">${esc(P[k].n)}</button>`).join(", ")}. Your yard could be either; compare the lists.</p>`:""}
+ ${near.size?`<p class="near"><b>Close to a boundary.</b> Within about ${far?"1 km (0.6 mile)":"300 m (1,000 feet)"} the map also shows: ${[...near].map(k=>`<button class="lnk" data-k="${k}" style="all:unset;cursor:pointer;text-decoration:underline">${esc(P[k].n)}</button>`).join(", ")}. Your yard could be any of these; compare the lists.</p>`:""}
  `+browseHtml();
  panel.querySelectorAll(".lnk").forEach(b=>b.addEventListener("click",()=>showPlants(b.dataset.k,true)));
  bindPick();showPlants(r.prof,false)}
@@ -273,7 +284,7 @@ $("f").addEventListener("submit",async e=>{e.preventDefault();
  const m=raw.match(/^\s*(-?\d{1,2}\.\d+)\s*[,\s]\s*(-?\d{2,3}\.\d+)\s*$/);
  if(m){let lat=+m[1],lng=+m[2];if(lng>0)lng=-lng;map.setView([lat,lng],15);show(lat,lng);msg.textContent="Showing those coordinates.";return}
  /* Tidy the address: drop apartment/unit numbers and the last 4 digits of a ZIP+4 */
- const q=raw.replace(/\s*(?:,\s*)?(?:apt\.?|apartment|unit|suite|ste\.?|#)\s*[\w-]+/ig,"").replace(/\b(\d{5})-\d{4}\b/,"$1").replace(/\s+/g," ").replace(/\s*,\s*$/,"").trim();
+ const q=raw.replace(/(?:\s*,\s*|\s+)(?:apartment|apt|unit|suite|ste)(?:\.?\s*#\s*|\.?\s+|\.?(?=\d))[\w-]+(?=\s*,|\s|$)|\s*,?\s*#\s*[\w-]+/ig,"").replace(/\b(\d{5})-\d{4}\b/,"$1").replace(/\s+/g," ").replace(/\s*,\s*$/,"").trim();
  const street=q.replace(/^\d+[a-z]?\s+/i,"");
  $("go").disabled=true;const errs=[];
  const go=(h,approx)=>{map.setView([h.lat,h.lng],approx?16:17);show(h.lat,h.lng,h.name,approx);picks.innerHTML="";
