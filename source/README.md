@@ -4,7 +4,7 @@
 It's built from the files here:
 
 - `template.html`: the page itself (layout, colors, plant lists, search code), with two placeholders where the map data goes.
-- `data/veg1940.json`: the 1940 ecosystem outlines, traced from Steinberg (1976).
+- `data/veg1940.json`: the 1940 ecosystem outlines, traced from Steinberg (1976). `ALIGNMENT.md` explains how they were lined up with today's map.
 - `data/veg1967.json`: the 1967 statewide map outlines (Davis 1967), used where the 1940 map has no coverage.
 - `build.py`: puts the map data into the template and writes `index.html`.
 
