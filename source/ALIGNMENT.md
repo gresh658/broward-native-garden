@@ -39,3 +39,32 @@ Checks not used in the fit:
 - A few patches may carry a neighbor's label.
 
 `data/alignment1940.json` holds the fitted numbers for each sheet.
+
+# How the 1943 map was lined up
+
+The 1943 outlines come from the "Broward ecosystems 1940 and 1943" artifact, traced from Davis (1943), figure 71, drawn at 1:400,000. The artifact placed the scan as a plain rectangle. This version bends it smoothly (a thin-plate spline) so its canals, coast and county lines land on today's positions from OpenStreetMap.
+
+| Landmark | Average error before | Average error now | Largest now |
+|---|---|---|---|
+| North New River Canal | 224 m | 50 m | 158 m |
+| South New River Canal | 279 m | 33 m | 159 m |
+| Miami Canal | 458 m | 49 m | 338 m |
+| Hillsboro Canal | 235 m | 112 m | 575 m |
+| Dania Cut-off Canal | 203 m | 118 m | 625 m |
+| County line (north, west, south) | 149-331 m | 19-44 m | 323 m |
+| Coast | 217 m | 46 m | 163 m |
+
+The canal and coast numbers are distances to the nearest point on each line, so they understate the error along the line. At 15 exact points (canal bends, junctions and county corners), the average error went from 639 m to about 80 m.
+
+Checks:
+- Hiding each of the 15 points in turn and predicting it from the rest gives an average error of about 340 m, and up to about 870 m. That is the better guide to accuracy between landmarks.
+- Cypress Creek's mouth, not used in the fit, did not improve: 647 m before, 790 m now.
+- Where the 1943 and 1940 maps overlap, they name the same community at only about 27% of spots, before and after. Davis often drew pine flatwoods or wet prairie where Steinberg mapped something else. The app uses 1940 wherever it exists.
+
+Other changes to the outlines:
+- Overlapping zones were cut so each spot has one answer.
+- Zones were trimmed to where the 1940 map has nothing (tucked about 20 m under its edges), so the 1943 colors don't show through the 1940 ones.
+- Outlines that ended at the county line were extended to today's county line. One 3 sq km corner of Parkland was filled in as slough, which is what the scan shows there.
+- Specks smaller than about 0.05 acre were dropped.
+
+`data/alignment1943.json` holds the fitted numbers.
