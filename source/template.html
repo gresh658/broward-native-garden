@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Broward native garden finder</title>
-<meta name="claude:search" content="A prototype gardening tool for Broward County, Florida. Type an address and it shows which native ecosystem grew there before development, using 1940 and 1967 vegetation maps, then lists native plants that would help recreate it. Soft white page with green accents, like a field guide crossed with a historical map.">
+<meta name="claude:search" content="A prototype gardening tool for Broward County, Florida. Type an address and it shows which native ecosystem grew there before development, using 1940 and 1943 vegetation maps, then lists native plants that would help recreate it. Soft white page with green accents, like a field guide crossed with a historical map.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 /* VOICE: a field naturalist's notebook: calm, exact, practical.
@@ -86,9 +86,9 @@ footer{border-top:1px solid var(--line);background:#eef3e4}footer ul{padding-lef
 <div id="map" role="region" aria-label="Map of Broward ecosystems before development"></div>
 <div class="ctl">
 <label>Ecosystem colours <input type="range" id="op" min="0" max="100" value="60" aria-label="Ecosystem colour strength"></label>
-<label><input type="checkbox" id="old" checked> Show 1967 map where 1940 has no coverage</label>
+<label><input type="checkbox" id="old" checked> Show 1943 map where 1940 has no coverage</label>
 </div>
-<div id="key"><h3>Color key</h3><ul id="keyl"></ul><p class="small mut">Colors look paler on the map because the streets show through. The 1967 map is drawn a little fainter than the 1940 map. Move the slider for stronger color.</p></div>
+<div id="key"><h3>Color key</h3><ul id="keyl"></ul><p class="small mut">Colors look paler on the map because the streets show through. The 1943 map is drawn a little fainter than the 1940 map. Move the slider for stronger color.</p></div>
 </div>
 <div id="panel" class="cardv" aria-live="polite">
 <h2>Search an address to begin</h2>
@@ -109,14 +109,15 @@ footer{border-top:1px solid var(--line);background:#eef3e4}footer ul{padding-lef
 <h3 style="font-size:17px">Sources and caveats</h3>
 <ul>
 <li><b>1940 ecosystems:</b> Steinberg, B. (1976). <i>Vegetation Analysis of the Atlantic Coastal Ridge of Broward County, Florida.</i> M.S. thesis, Florida Atlantic University, Maps 1–3, traced from 1940 aerial photos. Covers the coastal ridge only. The sheets were lined up with today's canals, rivers, coast and county lines; most of those landmarks now match to within about 200 m (650 feet). The far western edge (west of about Pine Island Road) has fewer landmarks and may be off by about 500 m.</li>
-<li><b>Everywhere else (mostly west of the ridge):</b> Davis, J.H. (1967). <i>General Map of Natural Vegetation of Florida.</i> Circular S-178, IFAS, University of Florida. Statewide scale (about 1:1,000,000), so boundaries are very generalized.</li>
+<li><b>Everywhere else (mostly west of the ridge):</b> Davis, J.H. (1943). <i>The Natural Features of Southern Florida.</i> Florida Geological Survey Bulletin 25, figure 71 (<a href="https://digitalcommons.usf.edu/fos_images/2767" target="_blank" rel="noopener">map scan</a>). Drawn at 1:400,000 for all of southern Florida, so boundaries are generalized. Lined up with today's canals, coast and county lines, but spots between those landmarks may be off by about 500 m (a third of a mile) or more. Draining of the Everglades had already begun by 1943.</li>
+<li><b>Matching the two maps:</b> where Davis and Steinberg describe the same community, the 1940 name is used (for example, Davis's sawgrass marshes are shown as marsh). Slough, tree island, cypress dome and Miami open pine appear only on the 1943 map. They don't have their own plant lists yet, so each uses the closest existing one. This matching is my judgment, not Davis's or Steinberg's.</li>
 <li><b>Ecosystem definitions:</b> Florida Natural Areas Inventory (2010). <i>Guide to the Natural Communities of Florida.</i> <a href="https://www.fnai.org" target="_blank" rel="noopener">fnai.org</a>. Each Steinberg or Davis type is matched to its closest FNAI community; the matching is my judgment, not FNAI's.</li>
 <li><b>Plant lists:</b> written from FNAI's community descriptions, Steinberg's species lists, and the Institute for Regional Conservation's <i>Natives for Your Neighborhood</i> (<a href="https://www.regionalconservation.org" target="_blank" rel="noopener">regionalconservation.org</a>), which lists plants by South Florida ecosystem. <span class="verify">These lists have not yet been checked line by line against those sources.</span> Confirm each plant grows wild in Broward in the <i>Atlas of Florida Plants</i> (<a href="https://florida.plantatlas.usf.edu" target="_blank" rel="noopener">florida.plantatlas.usf.edu</a>) before relying on it.</li>
 <li><b>Background street map and address search:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>; address lookup by Nominatim, with the US Census Bureau Geocoder as a backup for house numbers OpenStreetMap doesn't have. Addresses you type are sent to Nominatim, and to the Census Bureau only when Nominatim can't find the house. Nothing is saved by this page.</li>
 </ul></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script>const VEG40=/*VEG40*/;const VEG67=/*VEG67*/;</script>
+<script>const VEG40=/*VEG40*/;const VEG43=/*VEG43*/;</script>
 <script>
 {
 /* ---- Plant profiles: one per ecosystem type. Each list says which FNAI community it follows. ---- */
@@ -174,8 +175,23 @@ MP:{n:"Marl prairie",fnai:"Marl prairie",
 
 /* Map types -> name, colour and which plant profile they use */
 const T40={SP:["Scrub","#e8891c","SP"],PF:["Pine flatwoods","#7a6136","PF"],DP:["Dry prairie","#d9c552","DP"],WP:["Wet prairie","#8ec3e0","WP"],MS:["Marsh","#b8a7dc","MS"],SW:["Swamp","#3e5fa8","SW"],LH:["Low hammock","#5e9e4f","LH"],TH:["Tropical hammock","#1f6b3a","TH"],MG:["Mangrove","#1a9a95","MG"],ST:["Strand","#e9c98a","ST"],BH:["Beach","#f4e6bd","ST"]};
-/* The 1967 map uses the same colour as the 1940 map wherever both share an ecosystem */
-const T67={"1":["Coastal strand",T40.ST[1],"ST"],"2":["Pine flatwoods",T40.PF[1],"PF"],"3":["Pine rockland","#b5485d","PR"],"5":["Sand pine scrub",T40.SP[1],"SP"],"7":["Cypress swamp",T40.SW[1],"SW"],"8":["Hardwood swamp",T40.SW[1],"SW"],"13":["Prairie grassland",T40.DP[1],"DP"],"14":["Open scrub cypress",T40.SW[1],"SW"],"16a":["Sawgrass marsh",T40.MS[1],"MS"],"16b":["Sloughs, wet prairie and tree islands",T40.MS[1],"MS"],"17":["Marl prairie","#b7d17b","MP"]};
+/* The 1943 map uses the 1940 name and colour wherever both share an ecosystem.
+   Each entry: name, colour, plant profile, Davis's own label, and whether the plant list is only the closest match. */
+const T43={sawgrass:[...T40.MS,"Saw-grass Marshes (medium dense to sparse)"],
+myrtle:[...T40.MS,"Saw-grass Marshes (with wax-myrtle thickets)"],
+dense:[...T40.MS,"Saw-grass Marshes (dense)"],
+wetprairie:[...T40.WP,"Wet Prairies"],
+cypress:[...T40.SW,"Cypress Forests"],
+swamp:[...T40.SW,"Inland Swamps"],
+pine:[...T40.PF,"Pine Flatwoods Forests"],
+scrub:[...T40.SP,"Scrub Forests"],
+hammock:[...T40.LH,"Hammock Forests"],
+mangrove:[...T40.MG,"Mangrove Swamps"],
+dune:[...T40.ST,"Coastal Beach and Dune Vegetation"],
+slough:["Slough","#5fa3c7","MS","Sloughs, Ponds, and Lakes (with Aquatic plants)",true],
+treeisland:["Tree island","#4c8a63","SW","Tree-islands, Bay Tree Forests",true],
+heads:["Cypress dome","#8a4f7d","SW","Cypress-heads or domes",true],
+openpine:["Miami open pine","#b08a55","PR","Miami Open Pine Forests",true]};
 const BOX={s:25.94,n:26.36,w:-80.9,e:-80.03};
 const COVER40={s:25.97,n:26.335,w:-80.29,e:-80.074};
 
@@ -187,32 +203,32 @@ else{
 /* ---- Map ---- */
 const map=L.map("map",{zoomSnap:.5}).fitBounds([[25.95,-80.45],[26.34,-80.06]]);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
-map.createPane("p67").style.zIndex=395;map.createPane("p40").style.zIndex=400;map.createPane("pin").style.zIndex=650;
+map.createPane("p43").style.zIndex=395;map.createPane("p40").style.zIndex=400;map.createPane("pin").style.zIndex=650;
 
 function bbox(ring){let a=180,b=90,c=-180,d=-90;for(const[x,y]of ring){if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}return[a,b,c,d]}
 function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
 function inPoly(x,y,rings,bb){if(x<bb[0]||x>bb[2]||y<bb[1]||y>bb[3])return false;return inRing(x,y,rings[0])&&!rings.slice(1).some(r=>inRing(x,y,r))}
 const F40=VEG40.features.map(f=>({k:f.properties.c,ac:f.properties.ac,r:f.geometry.coordinates,bb:bbox(f.geometry.coordinates[0])})).filter(f=>T40[f.k]);
-const F67=VEG67.filter(f=>T67[f.t]).map(f=>({k:f.t,r:f.r,bb:bbox(f.r[0])}));
+const F43=VEG43.filter(f=>T43[f.t]).map(f=>({k:f.t,r:f.r,bb:bbox(f.r[0])}));
 
 /* The far western edge of the 1940 sheets has few landmarks to line up with, so positions there are less certain */
 const rough=(lat,lng)=>lng<-80.24;
 
-/* What is at a point? 1940 first, then 1967. */
+/* What is at a point? 1940 first, then 1943. */
 function at(lat,lng){
  for(const f of F40)if(inPoly(lng,lat,f.r,f.bb))return{src:"1940",k:f.k,name:T40[f.k][0],col:T40[f.k][1],prof:T40[f.k][2],ac:f.ac};
- for(const f of F67)if(inPoly(lng,lat,f.r,f.bb))return{src:"1967",k:f.k,name:T67[f.k][0],col:T67[f.k][1],prof:T67[f.k][2]};
+ for(const f of F43)if(inPoly(lng,lat,f.r,f.bb))return{src:"1943",k:f.k,name:T43[f.k][0],col:T43[f.k][1],prof:T43[f.k][2],label:T43[f.k][3],closest:T43[f.k][4]};
  return null}
 
 let op=.6;
 const ll=r=>r.map(ring=>ring.map(p=>[p[1],p[0]]));
-const l67=L.layerGroup(F67.map(f=>L.polygon(ll(f.r),{pane:"p67",stroke:false,fillColor:T67[f.k][1],fillOpacity:op*.8,interactive:false}))).addTo(map);
+const l43=L.layerGroup(F43.map(f=>L.polygon(ll(f.r),{pane:"p43",stroke:false,fillColor:T43[f.k][1],fillOpacity:op*.8,interactive:false}))).addTo(map);
 const l40=L.layerGroup(F40.map(f=>L.polygon(ll(f.r),{pane:"p40",weight:.4,color:"#1d2a25",opacity:op*.5,fillColor:T40[f.k][1],fillOpacity:op,interactive:false}))).addTo(map);
-$("op").addEventListener("input",e=>{op=e.target.value/100;l40.eachLayer(p=>p.setStyle({fillOpacity:op,opacity:op*.5}));l67.eachLayer(p=>p.setStyle({fillOpacity:op*.8}))});
-$("old").addEventListener("change",e=>e.target.checked?l67.addTo(map):l67.remove());
+$("op").addEventListener("input",e=>{op=e.target.value/100;l40.eachLayer(p=>p.setStyle({fillOpacity:op,opacity:op*.5}));l43.eachLayer(p=>p.setStyle({fillOpacity:op*.8}))});
+$("old").addEventListener("change",e=>e.target.checked?l43.addTo(map):l43.remove());
 
 /* ---- Color key ---- */
-$("keyl").innerHTML=[...Object.values(T40),T67["3"],T67["17"]].map(t=>`<li><span class="sw" style="background:${t[1]}"></span>${esc(t[0])}</li>`).join("");
+$("keyl").innerHTML=[...Object.values(T40),...Object.values(T43).filter(t=>t[4])].map(t=>`<li><span class="sw" style="background:${t[1]}"></span>${esc(t[0])}</li>`).join("");
 
 /* ---- Answer panel and plant list ---- */
 const panel=$("panel"),plants=$("plants");
@@ -237,14 +253,14 @@ function show(lat,lng,label,approx){
  pin=L.circleMarker([lat,lng],{pane:"pin",radius:9,color:"#fff",weight:3,fillColor:"#c2410c",fillOpacity:1}).addTo(map);
  const r=at(lat,lng),where=`<p class="small mut" style="margin:0 0 6px">${esc(label||lat.toFixed(5)+", "+lng.toFixed(5))}</p>`+(approx?`<div class="note" style="margin:0 0 10px"><b>Approximate:</b> the exact house number wasn't found, so the pin is somewhere on this street. Tap your house on the map for an exact answer.</div>`:"");
  const inBroward=lat>BOX.s&&lat<BOX.n&&lng>BOX.w&&lng<BOX.e;
- if(!r){panel.innerHTML=where+`<h2>No ecosystem mapped here</h2><p>${inBroward?"Neither the 1940 nor the 1967 map shows a plant community at this exact spot. It is probably a lake, canal or the ocean. Try a point a little inland, or tap a nearby coloured area.":"This spot is offshore or outside Broward County. Phase 1 covers Broward only."}</p>`+browseHtml();bindPick();plants.innerHTML="";return}
- /* Nearby check: look in eight directions, out to about 300 m, or about 500 m where the 1940 map is less accurate */
- const near=new Set(),far=r.src==="1940"&&rough(lat,lng),dl=.0027,dg=.003;
+ if(!r){panel.innerHTML=where+`<h2>No ecosystem mapped here</h2><p>${inBroward?"Neither the 1940 nor the 1943 map shows a plant community at this exact spot. It is probably a lake, canal or the ocean. Try a point a little inland, or tap a nearby coloured area.":"This spot is offshore or outside Broward County. Phase 1 covers Broward only."}</p>`+browseHtml();bindPick();plants.innerHTML="";return}
+ /* Nearby check: look in eight directions, out to about 300 m, or about 500 m where the map is less accurate */
+ const near=new Set(),far=r.src==="1943"||rough(lat,lng),dl=.0027,dg=.003;
  for(const m of far?[1,1.7]:[1])for(let i=0;i<8;i++){const a=i*Math.PI/4,n=at(lat+m*dl*Math.sin(a),lng+m*dg*Math.cos(a));if(n&&n.prof!==r.prof)near.add(n.prof)}
  const p=P[r.prof];
  const srcTxt=r.src==="1940"
   ?`From the <b>1940 map</b> (Steinberg 1976), in a patch of about ${Math.round(r.ac).toLocaleString()} acres. ${far?"<b>Less accurate here:</b> this far west the map can be off by about 500 m (a third of a mile), so your yard may belong to a neighboring ecosystem.":"Usually good to within about 200 m (650 feet)."}`
-  :`From the <b>1967 statewide map</b> (Davis 1967)${lat>COVER40.s&&lat<COVER40.n&&lng>COVER40.w&&lng<COVER40.e?", because the 1940 map has no reading at this spot":", because this spot is outside the 1940 map"}. That map is coarse, so treat this as the general setting, not the exact spot.`;
+  :`From the <b>1943 map</b> (Davis 1943)${lat>COVER40.s&&lat<COVER40.n&&lng>COVER40.w&&lng<COVER40.e?", because the 1940 map has no reading at this spot":", because this spot is outside the 1940 map"}. Davis called it "${esc(r.label)}". That map is less detailed and can be off by about 500 m (a third of a mile) or more, so treat this as the general setting, not the exact spot.${r.closest?` <b>Plant list:</b> there isn't one for this ecosystem yet, so this shows the closest match, ${esc(p.n.toLowerCase())}.`:""}`;
  panel.innerHTML=where+`<h2><span class="sw" style="background:${r.col}"></span>${esc(r.name)}</h2>
  <span class="tag">Plant list: ${esc(p.n)}</span><span class="tag">FNAI: ${esc(p.fnai)}</span>
  <p style="margin:12px 0 0">${esc(p.d)}</p>
